@@ -653,6 +653,26 @@ button.hcard:hover{transform:translateY(-2px);transition:transform .15s}
 .trait-pop b{font-family:var(--f-display);font-size:1.25rem;color:var(--accent)}
 
 .act-flags{display:grid;gap:6px}
+.gm-lock{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 50%,transparent);border-radius:6px;padding:3px 7px;align-self:center}
+.gmc-sec{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;padding:12px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.gmc-known{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gmc-known span{display:grid;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.84rem}.gmc-known small{font-family:var(--f-mono);font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gmc-moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.gmc-mood{font:inherit;font-weight:600;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
+.gmc-mood:active{transform:scale(.97)}.gmc-mood.on{border-color:var(--mc);background:color-mix(in srgb,var(--mc) 16%,var(--surface));color:var(--mc)}
+.gmc-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.gmc-form .full{grid-column:1/-1}
+@media (max-width:560px){.gmc-form{grid-template-columns:1fr}}
+.gmc-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.gmc-chips button{font:inherit;font-family:var(--f-mono);font-size:.74rem;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);cursor:pointer}
+.gmc-spins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gmc-spins label{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+.gmc-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gmc-chip{display:inline-flex;gap:6px;align-items:center;font-size:.82rem;padding:3px 4px 3px 10px;border-radius:999px;border:1px solid var(--line)}
+.gmc-chip.pos{border-color:color-mix(in srgb,var(--ok) 60%,transparent);color:var(--ok)}.gmc-chip.neg{border-color:color-mix(in srgb,var(--danger) 60%,transparent);color:var(--danger)}
+.gmc-chip button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0 6px}
+.gmc-preview{margin-top:12px;border:1px dashed var(--mc);border-radius:10px;padding:10px 12px}
+.gmc-list{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}.gmc-list li{padding-left:18px;position:relative}.gmc-list li::before{content:"•";position:absolute;left:4px;color:var(--muted)}
+.gmc-list li.pos{color:var(--ok)}.gmc-list li.pos::before{content:"▲";font-size:.7em;top:.25em;color:var(--ok)}.gmc-list li.neg{color:var(--danger)}.gmc-list li.neg::before{content:"▼";font-size:.7em;top:.25em;color:var(--danger)}
+.gmc-result{display:grid;gap:6px;text-align:center;justify-items:center}.gmc-result .gmc-ic{font-size:2.4rem;animation:gmcpop .5s cubic-bezier(.2,1.6,.4,1)}.gmc-result h3{margin:0}.gmc-result .gmc-list{text-align:left;justify-self:stretch;background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.gmc-reason{margin:0;color:var(--muted);font-style:italic}
+@keyframes gmcpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.gmc-result .gmc-ic{animation:none}}
 .act-flag{border-radius:8px;padding:8px 12px;font-size:.88rem;border:1px solid var(--line)}
 .act-flag.bad{border-color:var(--danger);color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
 .act-flag.warn{border-color:var(--r-5);background:color-mix(in srgb,var(--r-5) 10%,var(--surface))}
@@ -1401,6 +1421,7 @@ function touch(){C().updated=Date.now();if(C().example){} persist()}
 
 /* ===================== HELPERS ===================== */
 const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
 const earned=c=>c.ledger.reduce((a,l)=>a+(+l.points||0),0);
@@ -1606,7 +1627,7 @@ function renderLedger(){
   const c=C();$("#pBal").textContent=balance(c);$("#pEarn").textContent=earned(c);$("#pSpent").textContent=spent(c);$("#pCount").textContent=Object.keys(c.unlocked).length+PROFS.reduce((a,p)=>a+unlockedProfSkills(c,p.id).length,0);if($("#tBal"))$("#tBal").textContent=balance(c);
   const rows=[...c.ledger].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   if(typeof renderAlertPick==="function")renderAlertPick();
-  $("#ledger").innerHTML=rows.length?rows.map(l=>`<div class="lrow"><div class="who">${esc(l.host||"Points")}<small>${esc(fmtDate(l.date))}${l.chests?` · ${l.chests} chest${l.chests===1?"":"s"}`:""}${l.yen?` · +${fmtYen(l.yen)}`:""}${l.finger?" · Finger Bearer beaten":""}${l.alert?` · Host event: ${esc(l.alertTitle||"linked")}`:""}${l.note?" · "+esc(l.note):""}</small></div><span class="pts ${l.points<0?"neg":""}">${l.points>0?"+":""}${l.points}</span><button type="button" class="btn sm ghost" data-del-l="${l.id}" aria-label="Delete entry">✕</button></div>`).join(""):`<p class="dhelp" style="margin:0">No points logged yet. Add what you earned after each hosted event.</p>`;
+  $("#ledger").innerHTML=rows.length?rows.map(l=>`<div class="lrow"><div class="who">${esc(l.host||"Points")}<small>${esc(fmtDate(l.date))}${l.chests?` · ${l.chests} chest${l.chests===1?"":"s"}`:""}${l.yen?` · +${fmtYen(l.yen)}`:""}${l.finger?" · Finger Bearer beaten":""}${l.alert?` · Host event: ${esc(l.alertTitle||"linked")}`:""}${l.note?" · "+esc(l.note):""}</small></div><span class="pts ${l.points<0?"neg":""}">${l.points>0?"+":""}${l.points}</span>${l.gm?`<span class="gm-lock" title="Set by the GM. Can't be deleted.">GM</span>`:`<button type="button" class="btn sm ghost" data-del-l="${l.id}" aria-label="Delete entry">✕</button>`}</div>`).join(""):`<p class="dhelp" style="margin:0">No points logged yet. Add what you earned after each hosted event.</p>`;
 }
 $("#p-date").value=today();
 /* Host event alerts the current character can still link points to */
@@ -1638,7 +1659,7 @@ $("#pForm").addEventListener("submit",e=>{e.preventDefault();addPoints()});
 let delArm=null;
 $("#ledger").addEventListener("click",e=>{const b=e.target.closest("[data-del-l]");if(!b)return;const id=b.dataset.delL;
   if(delArm!==id){delArm=id;b.textContent="Delete?";setTimeout(()=>{if(delArm===id){delArm=null;renderLedger()}},3000);return}
-  delArm=null;const c=C();const gone=c.ledger.find(l=>l.id===id);if(gone)actLog("hostDeleted",{host:gone.host||"Points",pts:gone.points,rolled:chestsOpened(gone)>0});if(gone&&gone.finger){const fv=c.inventory.find(v=>v.ledger===id&&ITEMS[v.item]&&ITEMS[v.item].finger);if(fv)c.inventory=c.inventory.filter(v=>v!==fv)}c.ledger=c.ledger.filter(l=>l.id!==id);touch();renderAll()});
+  delArm=null;const c=C();const gone=c.ledger.find(l=>l.id===id);if(gone&&gone.gm)return;if(gone)actLog("hostDeleted",{host:gone.host||"Points",pts:gone.points,rolled:chestsOpened(gone)>0});if(gone&&gone.finger){const fv=c.inventory.find(v=>v.ledger===id&&ITEMS[v.item]&&ITEMS[v.item].finger);if(fv)c.inventory=c.inventory.filter(v=>v!==fv)}c.ledger=c.ledger.filter(l=>l.id!==id);touch();renderAll()});
 
 /* ===================== DIARY ===================== */
 let editingEntry=null;
@@ -2212,6 +2233,10 @@ $("#savesBtn").addEventListener("click",()=>{
    <div class="drow"><label class="btn" for="ld-file">Load from file</label><input type="file" id="ld-file" accept=".json,application/json,text/plain" hidden></div>
    <div class="field"><label for="ld-code">Or paste a save code</label><textarea id="ld-code" rows="3" placeholder="Paste the code here"></textarea></div>
    <div class="drow"><button class="btn" id="ld-go">Load code</button></div>
+   <div class="group-t" style="color:var(--accent)">GM code</div>
+   <p class="dhelp">Got a reward or penalty code from the GM? Paste it here. It only works once, and only for the character it was made for.</p>
+   <div class="field"><label for="gmc-code">GM code</label><textarea id="gmc-code" rows="2" placeholder="NHGM-…"></textarea></div>
+   <div class="drow"><button class="btn" id="gmc-go">Redeem GM code</button></div>
    <div class="group-t" style="color:var(--accent)">Activity code</div>
    <p class="dhelp">This app keeps a log of your rolls and character changes, so the GM can check that everything is fair. If the GM asks, copy your activity code and send it to them.</p>
    <div class="drow"><button class="btn" id="act-copy">Copy activity code</button></div>
@@ -2221,7 +2246,9 @@ $("#savesBtn").addEventListener("click",()=>{
   $("#sv-file").onclick=async()=>{const ok=await saveFile(`${slug(DISPLAY_NAME(c))||"sorcerer"}.newhope.json`,exportChar(c));if(!ok)toast("Saving files isn't available here. Use Copy save code instead.")};
   $("#sv-code").onclick=()=>{const code=b64e(exportChar(c));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>toast("Save code copied. Keep it somewhere safe, like a Discord DM to yourself."),()=>textModal(code));else textModal(code)};
   $("#ld-file").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const m=importData(t);toast(m);if(!m.startsWith("That"))$("#dlg").close()})};
-  $("#ld-go").onclick=()=>{const m=importData($("#ld-code").value);toast(m);if(!m.startsWith("That"))$("#dlg").close()};
+  const gmGo=v=>{const m=redeemGM(v);if(m)toast(m)};
+  $("#gmc-go").onclick=()=>{const v=$("#gmc-code").value;if(!v.trim()){toast("Paste the GM code first.");return}gmGo(v)};
+  $("#ld-go").onclick=()=>{const v=$("#ld-code").value;if(/^\s*NHGM-/.test(v)){gmGo(v);return}const m=importData(v);toast(m);if(!m.startsWith("That"))$("#dlg").close()};
   $("#del-char").onclick=()=>confirmDelete();
 });
 
@@ -2521,6 +2548,8 @@ const ACT_TEXT={
   swapOut:e=>`sent ${e.item} to ${e.to} (swap code)`,
   swapIn:e=>`received ${e.item} from ${e.from} (swap code)`,
   swapBad:e=>`tried to redeem an EDITED swap code`,
+  gmCode:e=>`redeemed GM code ${e.id} (${e.mood||"update"}): ${e.summary}${e.reason?` · reason: ${e.reason}`:""}`,
+  gmBad:e=>`⚠ tried to redeem an EDITED GM code (${e.id||"?"}, made for ${e.for||"?"})`,
   basket:e=>`Basket (${e.kind}): ${e.result}`,
   respin:e=>`used ${e.item} → +${e.n} spin${e.n===1?"":"s"} on ${e.kind}${e.noLow?" (no Low)":""}`,
   points:e=>`logged ${e.pts>0?"+":""}${e.pts} pts for "${e.host}"${e.finger?" · BEAT A FINGER BEARER (+1 Sukuna's Finger)":""}${e.yen?` (+${e.yen} at ${e.grade})`:""}${e.chests?` → ${e.chests} loot chest${e.chests===1?"":"s"}`:""}${e.alert?` (linked to Host event "${e.alert}")`:""}`,
@@ -2540,6 +2569,60 @@ function actLog(type,data){
 }
 const snapOf=c=>{const cr=c.creation||{};const bits=[];if(cr.finished)bits.push(`${cr.spins} spins`);if(cr.potential)bits.push("Potential "+((crFind(CREATION.potential,cr.potential)||{}).label||cr.potential)+(cr.sgTier&&cr.sgTier!=="normal"?" "+cr.sgTier:""));if(cr.output)bits.push("Output "+cr.output);if(cr.reserve)bits.push("Reserve "+cr.reserve);if(cr.trait)bits.push("Trait "+cr.trait);bits.push(`${earned(c)} pts earned`);bits.push(`${(c.inventory||[]).length+(c.armory||[]).length} items`);return bits.join(", ")};
 function activityCode(){const body=JSON.stringify({v:1,device:act.device,started:act.started,exported:Date.now(),log:act.log});return b64e(JSON.stringify({body,sig:actHash(ACT_SALT+body)}))}
+/* ===================== GM CODES =====================
+   The GM writes a signed code for one character: rewards or penalties (grade, Creation Rolls, Yen, points, items, spins).
+   The player redeems it in Save / Load. Each code works once, only for the character it was made for,
+   and every redeem is written to the activity log and the GM's Discord feed. */
+const GMC_SALT="newhope·gm·v1",GMC_PREFIX="NHGM-",LSG=LS+"-gmcodes";
+const ENERGY_ORDER=["low","mid","high","special"],POT_ORDER=["g2","g1","sg:normal","sg:advanced","sg:hyper"];
+const potKey=cr=>!cr||!cr.potential?"":cr.potential==="sg"?"sg:"+(cr.sgTier||"normal"):cr.potential;
+const potKeyLabel=k=>{if(!k)return"not rolled";if(k.startsWith("sg:")){const t=crFind(CREATION.sgTiers,k.slice(3));return"Special Grade"+(t&&t.id!=="normal"?" · "+t.label:"")}return(crFind(CREATION.potential,k)||{}).label||k};
+const energyLabel=k=>k?((crFind(CREATION.energy,k)||{}).label||k):"not rolled";
+const GMC_MOODS={reward:{t:"GM reward",col:"--ok",ic:"🎁"},penalty:{t:"GM penalty",col:"--danger",ic:"⚖️"},update:{t:"GM update",col:"--cyan",ic:"📝"}};
+const gmcSign=body=>actHash(GMC_SALT+body);
+function gmcMake(o){const body=JSON.stringify(o);return GMC_PREFIX+b64e(JSON.stringify({body,sig:gmcSign(body)}))}
+function gmcRead(code){code=String(code||"").replace(/\s+/g,"");if(!code.startsWith(GMC_PREFIX))return null;try{const o=JSON.parse(b64d(code.slice(GMC_PREFIX.length)));const d=JSON.parse(o.body);if(!d||!d.id||!d.char)return null;return{d,ok:gmcSign(o.body)===o.sig}}catch(e){return null}}
+function gmcUsed(){try{const a=JSON.parse(localStorage.getItem(LSG)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+const stepWord=(v,label)=>v==="up"?`${label} up one step`:v==="down"?`${label} down one step`:"";
+/* human-readable list of what a code does (before it's applied) */
+function gmcLines(ch){const L=[];if(!ch)return L;
+  if(ch.grade!=null&&ch.grade!=="")L.push(["",`Grade set to ${GRADES[+ch.grade]}`]);
+  [["pot","Grade Potential",potKeyLabel],["out","CE Output",energyLabel],["res","CE Reserve",energyLabel]].forEach(([k,n,lab])=>{const v=ch[k];if(!v)return;L.push([v==="down"?"neg":v==="up"?"pos":"",v==="up"||v==="down"?stepWord(v,n):`${n} set to ${lab(v)}`])});
+  if(+ch.yen)L.push([ch.yen<0?"neg":"pos",`${ch.yen>0?"+":"−"}${fmtYen(Math.abs(ch.yen))}`]);
+  if(+ch.pts)L.push([ch.pts<0?"neg":"pos",`${ch.pts>0?"+":"−"}${Math.abs(ch.pts)} point${Math.abs(ch.pts)===1?"":"s"}`]);
+  Object.entries(ch.spins||{}).forEach(([k,n])=>{if(+n)L.push([n<0?"neg":"pos",`${n>0?"+":"−"}${Math.abs(n)} spin${Math.abs(n)===1?"":"s"} on ${CR_NAMES[k]}`])});
+  (ch.give||[]).forEach(id=>ITEMS[id]&&L.push(["pos",`Gets ${ITEMS[id].n}`]));
+  (ch.take||[]).forEach(id=>ITEMS[id]&&L.push(["neg",`Loses ${ITEMS[id].n}`]));
+  return L}
+/* apply to a character; returns what actually changed */
+function gmcApply(c,d){const ch=d.ch||{},out=[];if(!c.creation)c.creation={};const cr=c.creation;
+  if(ch.grade!=null&&ch.grade!==""){const from=GRADES[c.grade];c.grade=Math.max(0,Math.min(GRADES.length-1,+ch.grade));out.push(["",`Grade: ${from} → ${GRADES[c.grade]}`])}
+  if(ch.pot){const cur=potKey(cr);let i=POT_ORDER.indexOf(cur);let nk=ch.pot;if(ch.pot==="up")nk=POT_ORDER[Math.min(POT_ORDER.length-1,i<0?0:i+1)];else if(ch.pot==="down")nk=i<0?"":POT_ORDER[Math.max(0,i-1)];
+    if(nk&&nk!==cur){crApply(c,"potential",nk.startsWith("sg:")?{potential:"sg",sgTier:nk.slice(3)}:{potential:nk,sgTier:null});out.push([POT_ORDER.indexOf(nk)<i?"neg":"pos",`Grade Potential: ${potKeyLabel(cur)} → ${potKeyLabel(nk)}`])}else out.push(["",`Grade Potential stays ${potKeyLabel(cur)}`])}
+  for(const [k,f] of [["output","out"],["reserve","res"]]){const v=ch[f];if(!v)continue;const cur=cr[k]||"";const i=ENERGY_ORDER.indexOf(cur);let nk=v;
+    if(v==="up")nk=ENERGY_ORDER[Math.min(ENERGY_ORDER.length-1,i<0?0:i+1)];else if(v==="down")nk=i<0?"":ENERGY_ORDER[Math.max(0,i-1)];
+    if(nk&&nk!==cur){crApply(c,k,{[k]:nk});out.push([ENERGY_ORDER.indexOf(nk)<i?"neg":"pos",`${CR_NAMES[k]}: ${energyLabel(cur)} → ${energyLabel(nk)}`])}else out.push(["",`${CR_NAMES[k]} stays ${energyLabel(cur)}`])}
+  if(+ch.yen){c.yenBonus=(+c.yenBonus||0)+Math.round(+ch.yen);out.push([ch.yen<0?"neg":"pos",`Yen: ${ch.yen>0?"+":"−"}${fmtYen(Math.abs(ch.yen))} (now ${yenBal(c)<0?"−":""}${fmtYen(Math.abs(yenBal(c)))})`])}
+  if(+ch.pts){c.ledger.push({id:uid(),host:(GMC_MOODS[d.mood]||GMC_MOODS.update).t+(d.reason?": "+d.reason.slice(0,60):""),points:Math.round(+ch.pts),date:today(),note:"",rolled:true,gm:d.id});out.push([ch.pts<0?"neg":"pos",`Points: ${ch.pts>0?"+":"−"}${Math.abs(ch.pts)}`])}
+  const sp=Object.entries(ch.spins||{}).filter(([k,n])=>+n&&CR_KEYS.includes(k));
+  if(sp.length){if(!cr.finished){cr.finished=true;cr.spins=cr.spins||1;cr.used=cr.used||{}}cr.bonus=cr.bonus||{};cr.locked=cr.locked||{};
+    for(const [k,n] of sp){cr.bonus[k]=(cr.bonus[k]||0)+Math.round(+n);if(+n>0)cr.locked[k]=false;out.push([n<0?"neg":"pos",`${n>0?"+":"−"}${Math.abs(n)} spin${Math.abs(n)===1?"":"s"} on ${CR_NAMES[k]}`])}}
+  (ch.give||[]).forEach(id=>{if(!ITEMS[id])return;c.inventory.push({id:uid(),item:id,date:today(),foundAt:Date.now(),source:(GMC_MOODS[d.mood]||GMC_MOODS.update).t});out.push(["pos",`Got ${ITEMS[id].n}`])});
+  (ch.take||[]).forEach(id=>{if(!ITEMS[id])return;let v=c.inventory.find(x=>x.item===id);if(v){c.inventory=c.inventory.filter(x=>x!==v);out.push(["neg",`Lost ${ITEMS[id].n}`]);return}
+    v=(c.armory||[]).find(x=>x.item===id);if(v){c.armory=c.armory.filter(x=>x!==v);out.push(["neg",`Lost ${ITEMS[id].n} (from the Armory)`]);return}out.push(["",`Didn't have ${ITEMS[id].n}, so nothing was taken`])});
+  return out}
+function redeemGM(code){
+  const r=gmcRead(code);if(!r)return"That isn't a GM code.";
+  if(!r.ok){actLog("gmBad",{id:r.d.id,for:r.d.name});return"This GM code was changed after the GM made it, so it won't work."}
+  const d=r.d;const c=state.characters[d.char];
+  if(!c)return`This code is for ${d.name||"another character"}, who isn't on this device. Open the app where that character lives.`;
+  if(gmcUsed().includes(d.id)||(c.gmApplied||[]).includes(d.id))return"This GM code was already used.";
+  state.activeId=c.id;const res=gmcApply(c,d);c.gmApplied=(c.gmApplied||[]).concat(d.id);
+  try{localStorage.setItem(LSG,JSON.stringify(gmcUsed().concat(d.id).slice(-500)))}catch(e){}
+  touch();actLog("gmCode",{id:d.id,mood:d.mood,reason:d.reason||"",summary:res.map(x=>x[1]).join(" · ")});fillEditor();renderAll();
+  const m=GMC_MOODS[d.mood]||GMC_MOODS.update;
+  openDlg(`<div class="gmc-result" style="--mc:var(${m.col})"><span class="gmc-ic">${m.ic}</span><span class="eyebrow" style="color:var(--mc)">${esc(m.t)}</span><h3>${esc(DISPLAY_NAME(c))}</h3>${d.reason?`<p class="gmc-reason">“${esc(d.reason)}”</p>`:""}<ul class="gmc-list">${res.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join("")}</ul></div><div class="drow" style="margin-top:12px"><button class="btn primary" data-close>Got it</button></div>`);
+  return""}
 if(!localStorage.getItem(LSA)){act.log.push({t:Date.now(),type:"reset",char:null,name:""});actSave()}
 
 /* ===================== BOARD & PHONE =====================
@@ -3002,6 +3085,8 @@ if(GM_TOOLS){
         <div class="gm-row"><button class="btn sm" id="gm-prreset">Reset troll (next roll gets it, like a new player)</button></div></section>
       <section><h4>Pirate Token</h4><p class="dhelp" style="margin:0;color:var(--muted);font-size:.82rem">1 in a million on every app open, once per device ever. The winner picks one character for +25 spins on every Creation Roll. The first open on a device always shows the fake one. "Win a real token" here is a test and doesn't use up your one win.</p>
         <div class="gm-row"><button class="btn sm" id="gm-pifake">Show the fake token</button><button class="btn sm" id="gm-pireal">Win a real token</button><button class="btn sm ghost" id="gm-pireset">Reset (next open gets the fake)</button></div></section>
+      <section class="gmc-sec"><h4>Reward or punish a player</h4><p class="dhelp" style="margin:0;color:var(--muted);font-size:.82rem">Paste their activity code under <b>Check a player</b> and press <b>Reward / punish</b> next to the character. You get a one-time GM code to send them. They redeem it in Save / Load and it shows up in your Discord feed.</p>
+        <div class="gm-row"><button class="btn sm primary" id="gmc-cur">Make a code for ${esc(DISPLAY_NAME(C()))}</button><button class="btn sm" id="gmc-hist">Codes you made (${(state.gmIssued||[]).length})</button></div></section>
       <section><h4>Check a player</h4><p class="dhelp" style="margin:0;color:var(--muted);font-size:.82rem">Paste a player's activity code (Save / Load → Copy activity code) to see everything they did and any warning signs.</p><textarea id="gm-act" rows="2" placeholder="Paste activity code"></textarea><div class="gm-row"><button class="btn sm primary" id="gm-actgo">Check</button></div></section>
       <section><h4>Rig the next spins</h4><p class="dhelp" style="margin:0;color:var(--muted);font-size:.82rem">Every spin lands on what you pick here, with the full animation, until you set it back to Random. Only works in your GM copy.</p>
         <div class="gm-row"><select id="gf-fate">${opt([["","Fate Roll: Random"],...[1,2,3,4,5,6,7].map(n=>[String(n),`Fate Roll: ${n} spin${n===1?"":"s"}`])])}</select>
@@ -3046,6 +3131,8 @@ if(GM_TOOLS){
     $("#gm-pireal").onclick=()=>{$("#dlg").close();pirateWin(true)};
     $("#gm-pireset").onclick=()=>{[PIRATE_KEY,PIRATE_WON_KEY,PIRATE_PENDING_KEY].forEach(k=>lsSet(k,null));toast("Reset. Reload the page to see the fake token.")};
     $("#gm-prreset").onclick=()=>{try{localStorage.removeItem(PRANK_KEY)}catch(e){}prSt();toast("Troll reset. The next loot roll gets it.")};
+    $("#gmc-cur").onclick=()=>{const c0=C();gmcBuilder({char:c0.id,name:DISPLAY_NAME(c0),device:"this device",known:{grade:GRADES[c0.grade],pot:potLabel(c0)||"not rolled",out:energyLabel((c0.creation||{}).output),res:energyLabel((c0.creation||{}).reserve),yen:fmtYen(yenBal(c0)),pts:String(balance(c0))}})};
+    $("#gmc-hist").onclick=gmcHistory;
     $("#gm-actgo").onclick=()=>{const v=$("#gm-act").value;if(!v.trim()){toast("Paste an activity code first.");return}showActivity(v)};
     $("#gm-grade").value=c.grade;$("#gm-roll2").value=c.specialRoll||"";
     const done=m=>{touch();fillEditor();renderAll();toast(m)};
@@ -3071,7 +3158,8 @@ if(GM_TOOLS){
     let outer,data,ok=false;
     try{outer=JSON.parse(b64d(code));data=JSON.parse(outer.body);ok=actHash(ACT_SALT+outer.body)===outer.sig}catch(e){return null}
     const log=data.log||[];const flags=[];const chars={};
-    log.forEach(e=>{if(e.char){chars[e.char]=chars[e.char]||{name:e.name,created:null,deleted:false,finish:0,spins:0,loot:0};const ch=chars[e.char];ch.name=e.name||ch.name;
+    log.forEach(e=>{if(e.char){chars[e.char]=chars[e.char]||{id:e.char,name:e.name,created:null,deleted:false,finish:0,spins:0,loot:0,known:{}};const ch=chars[e.char];ch.name=e.name||ch.name;
+      const K={"Grade Potential":"pot","CE Output":"out","CE Reserve":"res"};if((e.type==="confirm"||e.type==="spin"||e.type==="basket")&&K[e.kind])ch.known[K[e.kind]]=String(e.result||"").replace(/ \+ trait .*/,"")+(e.type==="confirm"?"":" (not confirmed)");if(e.type==="grade")ch.known.grade=e.to;
       if(e.type==="created")ch.created=e.t;if(e.type==="deleted")ch.deleted=true;if(e.type==="finish")ch.finish++;if(e.type==="spin")ch.spins++;if(e.type==="loot")ch.loot++}});
     const list=Object.values(chars);
     const delAfterSpin=log.filter(e=>e.type==="deleted"&&/spins/.test(e.snap||""));
@@ -3093,11 +3181,66 @@ if(GM_TOOLS){
       <p class="dhelp">Log started ${esc(fmt(a.data.started))} · copied ${esc(fmt(a.data.exported))} · ${a.log.length} events · ${a.ok?"✓ not edited":"✗ edited"}</p>
       <div class="act-flags">${a.flags.map(([k,m])=>`<div class="act-flag ${k}">${esc(m)}</div>`).join("")}</div>
       <div class="group-t" style="color:var(--danger)">Characters on this device (${a.list.length})</div>
-      <div class="act-chars">${a.list.map(c=>`<div class="lrow"><div class="who">${esc(c.name||"Unnamed")}${c.deleted?' <b style="color:var(--danger)">deleted</b>':""}<small>${c.created?"made "+esc(fmt(c.created)):"made before the log"} · Finish ${c.finish}× · ${c.spins} spins · ${c.loot} loot rolls</small></div></div>`).join("")||'<p class="dhelp">None</p>'}</div>
+      <div class="act-chars">${a.list.map(c=>`<div class="lrow"><div class="who">${esc(c.name||"Unnamed")}${c.deleted?' <b style="color:var(--danger)">deleted</b>':""}<small>${c.created?"made "+esc(fmt(c.created)):"made before the log"} · Finish ${c.finish}× · ${c.spins} spins · ${c.loot} loot rolls</small></div>${c.deleted?"":`<button type="button" class="btn sm" data-gmc="${esc(c.id)}">Reward / punish</button>`}</div>`).join("")||'<p class="dhelp">None</p>'}</div>
       <div class="group-t" style="color:var(--danger)">Timeline</div>
       <div class="act-log">${a.log.slice().reverse().map(e=>`<div class="act-row ${e.type}"><span>${esc(fmt(e.t))}</span><span><b>${esc(e.name||"")}</b> ${esc(ACT_TEXT[e.type]?ACT_TEXT[e.type](e):e.type)}</span></div>`).join("")}</div>
       <div class="drow" style="margin-top:12px"><button class="btn" data-close>Close</button></div>`);
+    $$("[data-gmc]").forEach(b=>b.onclick=()=>{const ch=a.list.find(x=>x.id===b.dataset.gmc);if(ch)gmcBuilder({char:ch.id,name:ch.name||"Unnamed",device:a.data.device,known:ch.known,back:code})});
   }
+
+  /* ---- GM: reward / penalty codes ---- */
+  function gmcBuilder(t){
+    const g={mood:"reward",reason:"",ch:{grade:"",pot:"",out:"",res:"",yen:0,pts:0,spins:{potential:0,output:0,reserve:0},give:[],take:[]}};
+    const k=t.known||{};
+    const stepOpts=(sets)=>opt([["","No change"],["up","▲ One step up"],["down","▼ One step down"],...sets]);
+    const potSets=POT_ORDER.map(x=>[x,"Set to "+potKeyLabel(x)]),enSets=ENERGY_ORDER.map(x=>[x,"Set to "+energyLabel(x)]);
+    const known=[["Grade",k.grade],["Potential",k.pot],["Output",k.out],["Reserve",k.res],["Yen",k.yen],["Points",k.pts]].filter(x=>x[1]);
+    openDlg(`<h3>GM code · ${esc(t.name)}</h3><p class="dhelp" style="margin-top:0">${esc(t.device)}${known.length?"":" · nothing known yet from the log"}</p>
+      ${known.length?`<div class="gmc-known">${known.map(([a,b])=>`<span><small>${esc(a)}</small>${esc(b)}</span>`).join("")}</div><p class="dhelp" style="margin:4px 0 0;font-size:.78rem">Last known from their log. Steps up and down use whatever they have when they redeem.</p>`:""}
+      <div class="gmc-moods" role="radiogroup">${Object.entries(GMC_MOODS).map(([id,m])=>`<button type="button" class="gmc-mood ${id===g.mood?"on":""}" data-mood="${id}" style="--mc:var(${m.col})">${m.ic} ${esc(m.t.replace("GM ","").replace(/^./,x=>x.toUpperCase()))}</button>`).join("")}</div>
+      <div class="field"><label for="gc-reason">Reason (the player sees this)</label><input id="gc-reason" maxlength="160" placeholder="Won the Kyoto exchange event / broke the rules in RP"></div>
+      <div class="gmc-form">
+        <div class="field"><label for="gc-grade">Grade</label><select id="gc-grade">${opt([["","No change"],...GRADES.map((x,i)=>[String(i),"Set to "+x])])}</select></div>
+        <div class="field"><label for="gc-pot">Grade Potential</label><select id="gc-pot">${stepOpts(potSets)}</select></div>
+        <div class="field"><label for="gc-out">CE Output</label><select id="gc-out">${stepOpts(enSets)}</select></div>
+        <div class="field"><label for="gc-res">CE Reserve</label><select id="gc-res">${stepOpts(enSets)}</select></div>
+        <div class="field"><label for="gc-yen">Yen (minus to take)</label><input id="gc-yen" type="number" step="100000" value="0"><div class="gmc-chips" data-for="gc-yen"><button type="button" data-v="-1000000">−1M</button><button type="button" data-v="-200000">−200k</button><button type="button" data-v="200000">+200k</button><button type="button" data-v="1000000">+1M</button><button type="button" data-v="10000000">+10M</button></div></div>
+        <div class="field"><label for="gc-pts">Points (minus to take)</label><input id="gc-pts" type="number" step="1" value="0"><div class="gmc-chips" data-for="gc-pts"><button type="button" data-v="-5">−5</button><button type="button" data-v="-1">−1</button><button type="button" data-v="1">+1</button><button type="button" data-v="5">+5</button><button type="button" data-v="10">+10</button></div></div>
+        <div class="field full"><label>Extra spins (minus to take)</label><div class="gmc-spins">${CR_KEYS.map(x=>`<label>${esc(CR_NAMES[x])}<input type="number" step="1" value="0" data-spin="${x}"></label>`).join("")}</div></div>
+        <div class="field full"><label for="gc-item">Items</label><div class="gm-row"><select id="gc-item">${itemOpts}</select><button type="button" class="btn sm" id="gc-give">Give</button><button type="button" class="btn sm ghost danger" id="gc-take">Take away</button></div><div class="gmc-items" id="gc-items"></div></div>
+      </div>
+      <div class="gmc-preview" id="gc-prev"></div>
+      <div class="drow" style="margin-top:12px"><button type="button" class="btn primary" id="gc-make">Create code</button>${t.back?`<button type="button" class="btn" id="gc-back">Back to activity</button>`:""}<button type="button" class="btn" data-close>Cancel</button></div>`);
+    const prev=()=>{const L=gmcLines(g.ch);const m=GMC_MOODS[g.mood];$("#gc-prev").style.setProperty("--mc",`var(${m.col})`);
+      $("#gc-prev").innerHTML=`<span class="eyebrow" style="color:var(--mc)">${m.ic} ${esc(m.t)} · preview</span>${L.length?`<ul class="gmc-list">${L.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join("")}</ul>`:`<p class="dhelp" style="margin:4px 0 0">Nothing picked yet.</p>`}`;
+      $("#gc-items").innerHTML=[...g.ch.give.map((id,i)=>`<span class="gmc-chip pos">+ ${esc(ITEMS[id].n)}<button type="button" data-rm="give:${i}" aria-label="Remove">✕</button></span>`),...g.ch.take.map((id,i)=>`<span class="gmc-chip neg">− ${esc(ITEMS[id].n)}<button type="button" data-rm="take:${i}" aria-label="Remove">✕</button></span>`)].join("")};
+    const read=()=>{g.reason=$("#gc-reason").value.trim();g.ch.grade=$("#gc-grade").value;g.ch.pot=$("#gc-pot").value;g.ch.out=$("#gc-out").value;g.ch.res=$("#gc-res").value;g.ch.yen=Math.round(+$("#gc-yen").value||0);g.ch.pts=Math.round(+$("#gc-pts").value||0);$$("[data-spin]").forEach(i=>g.ch.spins[i.dataset.spin]=Math.round(+i.value||0));prev()};
+    $("#dlgBody").addEventListener("input",read);$("#dlgBody").addEventListener("change",read);
+    $$(".gmc-mood").forEach(b=>b.onclick=()=>{g.mood=b.dataset.mood;$$(".gmc-mood").forEach(x=>x.classList.toggle("on",x===b));prev()});
+    $$(".gmc-chips button").forEach(b=>b.onclick=()=>{const inp=$("#"+b.closest(".gmc-chips").dataset.for);inp.value=Math.round((+inp.value||0)+(+b.dataset.v));read()});
+    $("#gc-give").onclick=()=>{g.ch.give.push($("#gc-item").value);prev()};
+    $("#gc-take").onclick=()=>{g.ch.take.push($("#gc-item").value);prev()};
+    $("#gc-items").onclick=e=>{const b=e.target.closest("[data-rm]");if(!b)return;const [w,i]=b.dataset.rm.split(":");g.ch[w].splice(+i,1);prev()};
+    if(t.back)$("#gc-back").onclick=()=>showActivity(t.back);
+    $("#gc-make").onclick=()=>{read();const L=gmcLines(g.ch);if(!L.length){toast("Pick at least one change first.");return}
+      const ch={};for(const [x,v] of Object.entries(g.ch)){if(x==="spins"){const s={};for(const [kk,n] of Object.entries(v))if(n)s[kk]=n;if(Object.keys(s).length)ch.spins=s}else if(Array.isArray(v)){if(v.length)ch[x]=v.slice()}else if(v!==""&&v!==0)ch[x]=v}
+      const d={v:1,id:"GM-"+Array.from({length:6},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(rnd()*32)]).join(""),char:t.char,name:t.name,mood:g.mood,reason:g.reason,ch,at:Date.now()};
+      const code=gmcMake(d);state.gmIssued=(state.gmIssued||[]).concat({id:d.id,char:t.char,name:t.name,mood:d.mood,reason:d.reason,summary:L.map(x=>x[1]).join(" · "),at:d.at,code}).slice(-100);persist();
+      gmcShow(state.gmIssued[state.gmIssued.length-1])};
+    prev()}
+  function gmcMsg(x){const m=GMC_MOODS[x.mood]||GMC_MOODS.update;return`${m.ic} **${m.t} for ${x.name}**${x.reason?`\nReason: ${x.reason}`:""}\n${x.summary.split(" · ").map(l=>"• "+l).join("\n")}\n\nOpen the app → **Save / Load** → paste this under **GM code** → **Redeem**. It works once, only for ${x.name}.\n\`\`\`\n${x.code}\n\`\`\``}
+  function gmcShow(x){const m=GMC_MOODS[x.mood]||GMC_MOODS.update;
+    openDlg(`<span class="eyebrow" style="color:var(${m.col})">${m.ic} ${esc(m.t)} · ${esc(x.id)}</span><h3 style="margin-top:4px">Code for ${esc(x.name)}</h3>
+      <ul class="gmc-list">${x.summary.split(" · ").map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+      <textarea readonly rows="3" style="font-family:var(--f-mono);font-size:.75rem">${esc(x.code)}</textarea>
+      <p class="dhelp">Send them the message (it has the code and how to redeem it). Every redeem shows up in your Discord feed with this ID, so a code ID you never made means someone faked one.</p>
+      <div class="drow"><button type="button" class="btn primary" id="gc-msg">Copy message for Discord</button><button type="button" class="btn" id="gc-code">Copy code only</button><button type="button" class="btn" id="gc-hist">All codes</button><button type="button" class="btn" data-close>Done</button></div>`);
+    $("#gc-msg").onclick=()=>copyText(gmcMsg(x));$("#gc-code").onclick=()=>copyText(x.code);$("#gc-hist").onclick=gmcHistory}
+  function gmcHistory(){const list=(state.gmIssued||[]).slice().reverse();const fmt=t=>new Date(t).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+    openDlg(`<h3>GM codes you made (${list.length})</h3><p class="dhelp">Saved on this device. Check a code ID from your Discord feed against this list.</p>
+      <div class="act-chars">${list.length?list.map(x=>{const m=GMC_MOODS[x.mood]||GMC_MOODS.update;return`<div class="lrow"><div class="who"><span style="color:var(${m.col})">${m.ic}</span> ${esc(x.name)} · <span style="font-family:var(--f-mono);font-size:.8rem">${esc(x.id)}</span><small>${esc(fmt(x.at))}${x.reason?" · "+esc(x.reason):""}<br>${esc(x.summary)}</small></div><button type="button" class="btn sm" data-gch="${esc(x.id)}">Open</button></div>`}).join(""):'<p class="dhelp">None yet.</p>'}</div>
+      <div class="drow" style="margin-top:12px"><button type="button" class="btn" data-close>Close</button></div>`);
+    $$("[data-gch]").forEach(b=>b.onclick=()=>gmcShow(state.gmIssued.find(x=>x.id===b.dataset.gch)))}
 
   /* ---- GM: bulletin board & phone composer ---- */
   if(!state.gmBoard)state.gmBoard={posts:JSON.parse(JSON.stringify(board.posts||[]))};
