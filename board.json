@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-15T01:10:48.634Z",
+  "updated": "2026-11-29T01:37:20.467Z",
   "posts": [
     {
       "id": "t0bn945t8llc",
@@ -29,17 +29,54 @@
   ],
   "shop": [
     {
-      "id": "ifjyrunizx9v",
-      "item": "dragon-ball-card-pack",
-      "price": 10000,
-      "stock": 0,
+      "id": "ko11qkwl4425",
+      "item": "dragon-ball-booster-pack",
+      "price": 4300000,
+      "stock": 3,
       "tag": "",
-      "until": ""
+      "until": "2026-12-06T02:36",
+      "auto": true
     },
     {
-      "id": "uabysgty0f6i",
-      "item": "iphone-16-pro",
-      "price": 400500,
+      "id": "c1e0shm04425",
+      "item": "tohoku-mountain-omamori",
+      "price": 4800000,
+      "stock": 1,
+      "tag": "",
+      "until": "2026-12-06T02:36",
+      "auto": true
+    },
+    {
+      "id": "ygjxxxu54425",
+      "item": "cursed-pistol",
+      "price": 3600000,
+      "stock": 3,
+      "tag": "",
+      "until": "2026-12-06T02:36",
+      "auto": true
+    },
+    {
+      "id": "s95qtaa84425",
+      "item": "wireless-headphones",
+      "price": 650000,
+      "stock": 0,
+      "tag": "Deal of the day",
+      "until": "2026-12-06T02:36",
+      "auto": true
+    },
+    {
+      "id": "aqh84fbo4425",
+      "item": "cursed-crossbow",
+      "price": 5700000,
+      "stock": 2,
+      "tag": "",
+      "until": "2026-12-06T02:36",
+      "auto": true
+    },
+    {
+      "id": "ieeedy2q5loz",
+      "item": "jujuzon-basics-katana",
+      "price": 2500000,
       "stock": 1,
       "tag": "",
       "until": ""
