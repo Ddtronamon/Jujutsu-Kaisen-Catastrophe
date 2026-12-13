@@ -653,6 +653,15 @@ button.hcard:hover{transform:translateY(-2px);transition:transform .15s}
 .trait-pop b{font-family:var(--f-display);font-size:1.25rem;color:var(--accent)}
 
 .act-flags{display:grid;gap:6px}
+.dead-banner{display:flex;gap:12px;align-items:center;margin:0 0 16px;padding:12px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--danger) 55%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--danger) 16%,var(--surface)),var(--surface));font-size:.92rem}
+.dead-banner b{color:var(--danger)}
+.dead-skull{font-size:1.6rem;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--danger) 60%,transparent))}.dead-skull.big{font-size:3rem;display:block;text-align:center}
+.death-dlg h3{text-align:center}
+body.is-dead #cardHost{position:relative}
+body.is-dead #cardHost>*{filter:grayscale(1) brightness(.75)}
+body.is-dead #cardHost::after{content:"DECEASED";position:absolute;top:120px;left:50%;transform:translateX(-50%) rotate(-12deg);font-family:var(--f-mono);font-weight:700;font-size:2rem;letter-spacing:.3em;color:var(--danger);border:3px solid var(--danger);border-radius:8px;padding:6px 18px;background:color-mix(in srgb,var(--bg) 70%,transparent);pointer-events:none;z-index:2}
+body.is-dead #creation,body.is-dead #editor,body.is-dead #pForm,body.is-dead .pspend{opacity:.5}
+body.is-dead #view-prof .pgo,body.is-dead #creation button,body.is-dead #inv button,body.is-dead .pstep button,body.is-dead .pchips button{opacity:.45}
 .gm-lock{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 50%,transparent);border-radius:6px;padding:3px 7px;align-self:center}
 .gmc-sec{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;padding:12px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .gmc-known{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gmc-known span{display:grid;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.84rem}.gmc-known small{font-family:var(--f-mono);font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -728,6 +737,8 @@ dialog img{display:block;max-width:100%;border-radius:8px;border:1px solid var(-
     <span><b>This is a sample sorcerer.</b> Look around, then make your own. Your characters save in this browser, and you can export them to a file.</span>
     <button class="btn primary sm" id="bannerNew">Create my character</button>
   </div>
+
+  <div id="deadBanner" class="dead-banner" role="status" hidden></div>
 
   <!-- SHEET -->
   <section id="view-sheet" role="tabpanel" aria-labelledby="tab-sheet">
@@ -1459,9 +1470,18 @@ function refund(id,btn){
 }
 
 /* ===================== RENDER: SHARED ===================== */
+/* ===================== DEATH =====================
+   A dead character is locked: no points, loot, spins, proficiency, items, shopping, swaps or sheet edits.
+   Anyone can mark their own character dead. Only the GM can revive (GM panel or a GM code). */
+const isDead=c=>!!(c&&c.dead);
+function deadStop(){const c=C();if(!isDead(c))return false;toast(`💀 ${DISPLAY_NAME(c)} is dead. Everything is locked until the GM revives them.`);return true}
+function setDead(c,on,by,reason){if(on){c.dead={at:Date.now(),by:by||"player",reason:reason||""}}else delete c.dead}
+function renderDead(){const c=C();const d=isDead(c);document.body.classList.toggle("is-dead",d);const b=$("#deadBanner");if(!b)return;b.hidden=!d;
+  if(d)b.innerHTML=`<span class="dead-skull" aria-hidden="true">💀</span><span><b>${esc(DISPLAY_NAME(c))} is dead.</b> Since ${esc(new Date(c.dead.at).toLocaleDateString([], {day:"numeric",month:"short",year:"numeric"}))}${c.dead.reason?` · “${esc(c.dead.reason)}”`:""}. Everything is locked. Only the GM can bring them back.</span>`;
+  document.querySelectorAll("#editor input,#editor select,#editor textarea,#portraitIn,#treeGrade,#pForm input,#pForm select,#pForm button,#d-title,#d-text").forEach(el=>{el.disabled=d})}
 function renderChars(){
   const ids=Object.keys(state.characters).sort((a,b)=>state.characters[b].updated-state.characters[a].updated);
-  $("#charSel").innerHTML=ids.map(id=>{const c=state.characters[id];return`<option value="${id}" ${id===state.activeId?"selected":""}>${esc(DISPLAY_NAME(c))}${c.example?" (sample)":""}</option>`}).join("");
+  $("#charSel").innerHTML=ids.map(id=>{const c=state.characters[id];return`<option value="${id}" ${id===state.activeId?"selected":""}>${isDead(c)?"💀 ":""}${esc(DISPLAY_NAME(c))}${c.example?" (sample)":""}${isDead(c)?" (dead)":""}</option>`}).join("");
   $("#exampleBanner").hidden=!C().example;
 }
 function renderBal(){
@@ -1469,7 +1489,7 @@ function renderBal(){
   if(state.tab==="tree"&&typeof setTab==="function")setTab("sheet");
   $("#balPill").innerHTML=`<b>${balance(c)}</b> pts available · ${esc(GRADES[c.grade])}`;
 }
-function renderAll(){if(!Array.isArray(C().inventory))C().inventory=[];renderChars();renderBal();renderCard();renderTree();renderLedger();renderDiary();renderLoot();renderProf();renderCreation()}
+function renderAll(){if(!Array.isArray(C().inventory))C().inventory=[];renderDead();renderChars();renderBal();renderCard();renderTree();renderLedger();renderDiary();renderLoot();renderProf();renderCreation()}
 
 /* ===================== RENDER: CARD ===================== */
 const TREE_HEX={ce:"#3fd0bd",ct:"#4fa3ff",phys:"#f0c46e",spec:"#ff62bb",bf:"#ff4d5e",ad:"#8fe4ef"};
@@ -1532,7 +1552,7 @@ function fillEditor(){
 }
 $("#editor").addEventListener("input",()=>{setTimeout(()=>{if(!(C().creation||{}).finished)renderFinish()},0)});
 $("#editor").addEventListener("input",e=>{
-  const f=e.target.dataset.f;if(!f)return;const c=C();
+  const f=e.target.dataset.f;if(!f)return;const c=C();if(isDead(c)){fillEditor();deadStop();return}
   if(f==="specialRoll"){const old=c.specialRoll||"";const has=!!old&&Object.keys(c.unlocked).some(id=>SKILLS[id]&&TREE[SKILLS[id].tree].roll===old);
     if(has){e.target.value=old;toast("Refund the skills in your special roll tree before changing it.");return}
     c.specialRoll=e.target.value;applyRollPerks(c,old,c.specialRoll);actLog("specialRoll",{roll:c.specialRoll?SPECIAL_ROLLS.find(r=>r.id===c.specialRoll).name:"none",from:old?(SPECIAL_ROLLS.find(r=>r.id===old)||{}).name:"none"});touch();fillEditor();renderAll();
@@ -1544,13 +1564,13 @@ $("#editor").addEventListener("input",e=>{
   if(f==="grade"){$("#treeGrade").value=c.grade;renderTree()}
 });
 $("#editor").addEventListener("submit",e=>e.preventDefault());
-$("#treeGrade").addEventListener("change",e=>{if(+e.target.value!==C().grade)actLog("grade",{from:GRADES[C().grade],to:GRADES[+e.target.value]});C().grade=+e.target.value;$("#f-grade").value=C().grade;touch();renderAll()});
-$("#portraitIn").addEventListener("change",e=>{
+$("#treeGrade").addEventListener("change",e=>{if(deadStop())return;if(+e.target.value!==C().grade)actLog("grade",{from:GRADES[C().grade],to:GRADES[+e.target.value]});C().grade=+e.target.value;$("#f-grade").value=C().grade;touch();renderAll()});
+$("#portraitIn").addEventListener("change",e=>{if(deadStop())return;
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{const img=new Image();img.onload=()=>{const s=320,cv=document.createElement("canvas");cv.width=cv.height=s;const x=cv.getContext("2d");const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);C().portrait=cv.toDataURL("image/jpeg",.85);touch();fillEditor();renderCard()};img.onerror=()=>toast("That file isn't an image this browser can read.");img.src=r.result};
   r.readAsDataURL(f);e.target.value="";
 });
-$("#portraitClear").addEventListener("click",()=>{C().portrait="";touch();fillEditor();renderCard()});
+$("#portraitClear").addEventListener("click",()=>{if(deadStop())return;C().portrait="";touch();fillEditor();renderCard()});
 
 /* ===================== RENDER: TREE ===================== */
 function nodeHTML(c,id){
@@ -1609,7 +1629,7 @@ function vesselHTML(c){
       (ps.length<st.to-st.from+1?`<p class="dhelp" style="margin:0;color:var(--muted);font-size:.86rem">${ps.length?"More powers in this stage":"The powers for this stage"} haven't been added yet.</p>`:"")+`</div></section>`}
   return h}
 let fingerArm=false;
-function eatFinger(vid){
+function eatFinger(vid){if(deadStop())return;
   const c=C();if(c.specialRoll!=="vessel-of-sukuna"){toast("Only the Vessel of Sukuna can eat a finger.");return}
   const n=fingersOf(c);if(n>=FINGER_MAX){toast("You've already eaten all 20.");return}
   const v=vid?c.inventory.find(x=>x.id===vid):c.inventory.find(x=>ITEMS[x.item]&&ITEMS[x.item].finger);if(!v){toast("You don't have a finger.");return}
@@ -1637,7 +1657,7 @@ function renderAlertPick(keep){const c=C();const list=linkableAlerts(c);const se
   $("#p-alert-wrap").hidden=!list.length;
   sel.innerHTML=`<option value="">No Host event linked</option>`+list.map(p=>`<option value="${esc(p.id)}">Host event: ${esc(p.title||"Alert")} (${esc(fmtWhen(p.date))})</option>`).join("");
   sel.value=list.some(p=>p.id===prev)?prev:""}
-function addPoints(){const raw=String($("#p-pts").value).trim();const pts=Math.round(Number(raw));if(!raw||!isFinite(pts)||pts===0){toast("Enter how many points you got, as a whole number.");$("#p-pts").focus();return}
+function addPoints(){if(deadStop())return;const raw=String($("#p-pts").value).trim();const pts=Math.round(Number(raw));if(!raw||!isFinite(pts)||pts===0){toast("Enter how many points you got, as a whole number.");$("#p-pts").focus();return}
   const c=C();const aid=pts>0?$("#p-alert").value:"";const al=aid?linkableAlerts(c).find(p=>p.id===aid):null;
   const l={id:uid(),host:$("#p-host").value.trim(),points:pts,date:$("#p-date").value||today(),note:$("#p-note").value.trim()};
   if(pts>0){l.yen=yenFor(c,pts);l.yenGrade=c.grade}
@@ -1657,7 +1677,7 @@ $("#p-add").addEventListener("click",addPoints);
 $("#pForm").addEventListener("submit",e=>{e.preventDefault();addPoints()});
 ["#p-host","#p-pts","#p-date","#p-note"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addPoints()}}));
 let delArm=null;
-$("#ledger").addEventListener("click",e=>{const b=e.target.closest("[data-del-l]");if(!b)return;const id=b.dataset.delL;
+$("#ledger").addEventListener("click",e=>{const b=e.target.closest("[data-del-l]");if(!b)return;if(deadStop())return;const id=b.dataset.delL;
   if(delArm!==id){delArm=id;b.textContent="Delete?";setTimeout(()=>{if(delArm===id){delArm=null;renderLedger()}},3000);return}
   delArm=null;const c=C();const gone=c.ledger.find(l=>l.id===id);if(gone&&gone.gm)return;if(gone)actLog("hostDeleted",{host:gone.host||"Points",pts:gone.points,rolled:chestsOpened(gone)>0});if(gone&&gone.finger){const fv=c.inventory.find(v=>v.ledger===id&&ITEMS[v.item]&&ITEMS[v.item].finger);if(fv)c.inventory=c.inventory.filter(v=>v!==fv)}c.ledger=c.ledger.filter(l=>l.id!==id);touch();renderAll()});
 
@@ -1673,7 +1693,7 @@ function renderDiary(){
   </article>`).join(""):`<div class="empty">No entries yet. Write what your sorcerer did today and how they feel about it.</div>`;
 }
 $("#d-date").value=today();
-function saveDiary(){const c=C();const text=$("#d-text").value.trim(),title=$("#d-title").value.trim();
+function saveDiary(){if(deadStop())return;const c=C();const text=$("#d-text").value.trim(),title=$("#d-title").value.trim();
   if(!text&&!title){toast("Write a title or an entry first.");return}
   const data={title,day:$("#d-day").value.trim(),date:$("#d-date").value||today(),text};
   if(editingEntry){Object.assign(c.diary.find(d=>d.id===editingEntry)||{},data);toast("Entry updated")}else{c.diary.push({id:uid(),...data});toast("Entry added")}
@@ -1684,7 +1704,7 @@ function resetDiaryForm(){editingEntry=null;$("#d-title").value="";$("#d-day").v
 $("#d-cancel").addEventListener("click",resetDiaryForm);
 let ddelArm=null;
 $("#entries").addEventListener("click",e=>{
-  const c=C();const b=e.target.closest("button");if(!b)return;
+  const c=C();const b=e.target.closest("button");if(!b)return;if((b.dataset.dedit||b.dataset.ddel)&&deadStop())return;
   if(b.dataset.dedit){const d=c.diary.find(x=>x.id===b.dataset.dedit);editingEntry=d.id;$("#d-title").value=d.title;$("#d-day").value=d.day;$("#d-date").value=d.date;$("#d-text").value=d.text;$("#d-submit").textContent="Save entry";$("#d-cancel").hidden=false;$("#diaryForm").scrollIntoView({behavior:"smooth",block:"center"});$("#d-text").focus()}
   if(b.dataset.ddel){const id=b.dataset.ddel;if(ddelArm!==id){ddelArm=id;b.textContent="Tap again to delete";setTimeout(()=>{if(ddelArm===id){ddelArm=null;renderDiary()}},3000);return}ddelArm=null;c.diary=c.diary.filter(x=>x.id!==id);touch();renderDiary()}
   if(b.dataset.dcopy){const d=c.diary.find(x=>x.id===b.dataset.dcopy);copyText(`**${d.title||"Diary"}** — ${DISPLAY_NAME(c)}\n-# ${[d.day,fmtDate(d.date)].filter(Boolean).join(" · ")}\n${d.text}`)}
@@ -1921,7 +1941,7 @@ function addXP(prof,xp,entry){
   renderAll();
 }
 function spendPoints(prof){
-  const c=C();if(!profOpen(c,prof)){toast("This proficiency is still locked.");return}
+  if(deadStop())return;const c=C();if(!profOpen(c,prof)){toast("This proficiency is still locked.");return}
   const inp=document.getElementById("sp-"+prof);const pts=Math.round(Number(inp&&inp.value));
   if(!pts||pts<1){toast("Enter how many points to spend.");return}
   const room=capXP(c,prof)-profXP(c,prof);if(room<=0){toast(capLv(c,prof)<maxLv(prof)?"You've reached the limit of your Grade Potential.":"This proficiency is already maxed.");return}
@@ -1996,7 +2016,7 @@ $("#profList").addEventListener("click",e=>{
   const st=e.target.closest("[data-pstep]");if(st){profSpend[pid]=Math.max(1,(profSpend[pid]||1)+(+st.dataset.pstep));renderProf();return}
   const ps=e.target.closest("[data-pset]");if(ps){profSpend[pid]=Math.max(1,+ps.dataset.pset);renderProf();return}
   const s=e.target.closest("[data-spend]");if(s){const inp=document.getElementById("sp-"+s.dataset.spend);if(inp)inp.value=profSpend[s.dataset.spend]||1;spendPoints(s.dataset.spend);return}
-  const u=e.target.closest("[data-xundo]");if(u){const id=u.dataset.xundo;
+  const u=e.target.closest("[data-xundo]");if(u){if(deadStop())return;const id=u.dataset.xundo;
     const c=C();const en=c.profLog.find(x=>x.id===id);if(!en)return;
     c.profLog=c.profLog.filter(x=>x.id!==id);
     if(en.src==="item"&&en.itemData){c.inventory.push(en.itemData)}
@@ -2100,7 +2120,7 @@ $("#binder").addEventListener("click",e=>{const b=e.target.closest("[data-card]"
   $("#cdCopy").onclick=()=>{const v=c.inventory.find(x=>x.item===it.id);if(v)copyText(dropText(c,v))};
   $("#cdDel").onclick=ev=>{if(cardDelArm!==it.id){cardDelArm=it.id;ev.target.textContent="Tap again to discard";setTimeout(()=>{cardDelArm=null;if(ev.target.isConnected)ev.target.textContent="Discard one"},3000);return}
     cardDelArm=null;const v=c.inventory.find(x=>x.item===it.id);if(v){c.inventory=c.inventory.filter(x=>x!==v);touch();renderLoot()}$("#dlg").close();toast("Card discarded.")}});
-function openPack(vid){
+function openPack(vid){if(deadStop())return;
   const c=C();const v=c.inventory.find(x=>x.id===vid);const pk=v&&ITEMS[v.item];if(!pk||!pk.pack)return;
   const before=cardCounts(c);const pulls=openPackCards(pk.pack);
   c.inventory=c.inventory.filter(x=>x.id!==vid);
@@ -2137,7 +2157,7 @@ function renderLoot(){
 function renderRollListOnly(){const c=C();const rl=rollable(c).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   $("#rollList").innerHTML=rl.length?rl.map(rollRowHTML).join(""):`<p class="dhelp" style="margin:0;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px">No chests left. Log your next host in the Proficiency tab to get more.</p>`}
 function dropText(c,v){const it=ITEMS[v.item];if(isCard(it))return`**${cardNo(it)} · ${it.n}** · ${it.secret?"SECRET card":RARITIES[it.r].tag+" card"}\n-# Dragon Ball Cards · ${it.saga} · ${it.tech} · owned by ${DISPLAY_NAME(c)}`;return`**${it.n}** · ${rarFull(it.r)}\n-# ${it.type} · Boost: ${it.boost} · found by ${DISPLAY_NAME(c)} after ${v.source}`}
-function doRoll(lid){
+function doRoll(lid){if(deadStop())return;
   const c=C();const l=c.ledger.find(x=>x.id===lid);if(!l||chestsLeft(l)<=0)return;
   const it=l.alert?hostEventLoot():rollLoot();const n=chestsOpened(l)+1;l.opened=n;l.rolled=chestsLeft(l)===0;l.rolledAt=Date.now();let v=null;
   if(it){v={id:uid(),item:it.id,date:today(),foundAt:Date.now(),source:l.host||"Hosted event",ledger:l.id};c.inventory.push(v);l.loot=it.id}else l.loot=null;
@@ -2192,7 +2212,7 @@ function reveal(c,it,v,l,prank){
 $("#rollList").addEventListener("click",e=>{const b=e.target.closest("[data-roll]");if(b)doRoll(b.dataset.roll)});
 $("#invTools").addEventListener("click",e=>{const b=e.target.closest("[data-lf]");if(!b)return;lootFilter=+b.dataset.lf;renderLoot()});
 let idelArm=null,iuseArm=null;
-$("#inv").addEventListener("click",e=>{const c=C();const b=e.target.closest("button");if(!b)return;
+$("#inv").addEventListener("click",e=>{const c=C();const b=e.target.closest("button");if(!b)return;if(deadStop())return;
   if(b.dataset.iuse){const id=b.dataset.iuse;if(iuseArm!==id){iuseArm=id;const it=ITEMS[(c.inventory.find(x=>x.id===id)||{}).item];b.textContent=`Use on ${it?it.boost.replace(" Proficiency",""):""}?`;setTimeout(()=>{if(iuseArm===id){iuseArm=null;renderLoot()}},3000);return}iuseArm=null;useItem(id);return}
   if(b.dataset.irespin){useRespin(b.dataset.irespin);return}
   if(b.dataset.ipirate){usePirate(b.dataset.ipirate);return}
@@ -2241,7 +2261,8 @@ $("#savesBtn").addEventListener("click",()=>{
    <p class="dhelp">This app keeps a log of your rolls and character changes, so the GM can check that everything is fair. If the GM asks, copy your activity code and send it to them.</p>
    <div class="drow"><button class="btn" id="act-copy">Copy activity code</button></div>
    <div class="group-t" style="color:var(--danger)">Danger zone</div>
-   <div class="drow"><button class="btn danger" id="del-char">Delete ${esc(DISPLAY_NAME(c))}</button><button class="btn" data-close>Close</button></div></div>`);
+   <div class="drow">${isDead(c)?"":`<button class="btn danger" id="die-char">💀 Mark ${esc(DISPLAY_NAME(c))} as dead</button>`}<button class="btn danger" id="del-char">Delete ${esc(DISPLAY_NAME(c))}</button><button class="btn" data-close>Close</button></div></div>`);
+  if($("#die-char"))$("#die-char").onclick=()=>confirmDeath();
   $("#act-copy").onclick=()=>copyText(activityCode());
   $("#sv-file").onclick=async()=>{const ok=await saveFile(`${slug(DISPLAY_NAME(c))||"sorcerer"}.newhope.json`,exportChar(c));if(!ok)toast("Saving files isn't available here. Use Copy save code instead.")};
   $("#sv-code").onclick=()=>{const code=b64e(exportChar(c));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>toast("Save code copied. Keep it somewhere safe, like a Discord DM to yourself."),()=>textModal(code));else textModal(code)};
@@ -2251,6 +2272,17 @@ $("#savesBtn").addEventListener("click",()=>{
   $("#ld-go").onclick=()=>{const v=$("#ld-code").value;if(/^\s*NHGM-/.test(v)){gmGo(v);return}const m=importData(v);toast(m);if(!m.startsWith("That"))$("#dlg").close()};
   $("#del-char").onclick=()=>confirmDelete();
 });
+
+/* ===================== MARK AS DEAD ===================== */
+function confirmDeath(){const c=C();const name=DISPLAY_NAME(c);
+  if(c.example){toast("This is the sample sorcerer. Make your own character first.");return}
+  openDlg(`<div class="death-dlg"><span class="dead-skull big" aria-hidden="true">💀</span><h3>Did ${esc(name)} die?</h3>
+    <p class="dhelp">Their sheet stays, but everything gets locked: points, loot, spins, proficiency, items, Jujuzon and swaps. <b>Only the GM can bring them back.</b></p>
+    <div class="field"><label for="die-why">How did they die? (optional)</label><input id="die-why" maxlength="120" placeholder="Fell to a Special Grade curse in Shibuya"></div>
+    <div class="field"><label for="die-name">Type <b>${esc(name)}</b> to confirm</label><input id="die-name" autocomplete="off"></div></div>
+    <div class="drow" style="margin-top:12px"><button type="button" class="btn danger" id="die-go" disabled>💀 Mark as dead</button><button type="button" class="btn" data-close>Cancel</button></div>`);
+  $("#die-name").oninput=e=>{$("#die-go").disabled=e.target.value.trim().toLowerCase()!==name.trim().toLowerCase()};
+  $("#die-go").onclick=()=>{const why=$("#die-why").value.trim();setDead(c,true,"player",why);touch();actLog("died",{by:"player",reason:why});$("#dlg").close();renderAll();toast(`💀 ${name} has died. Rest in peace.`)}}
 
 /* ===================== DELETE CHARACTER ===================== */
 function confirmDelete(){
@@ -2413,13 +2445,13 @@ const rigSig=c=>actHash(RIG_SALT+"|"+c.id+"|"+JSON.stringify((c.rig&&c.rig.f)||{
 function charRig(c,k){const r=c&&c.rig;if(!r||!r.f||!r.f[k]||(c.rigUsed||{})[k]||r.sig!==rigSig(c))return"";return r.f[k]}
 const gmForce=k=>{if(typeof GM_TOOLS!=="undefined"&&GM_TOOLS&&state.gmForce&&state.gmForce[k])return state.gmForce[k];
   const c=C();const v=charRig(c,k);if(v){c.rigUsed=c.rigUsed||{};c.rigUsed[k]=true}return v};
-function finishCharacter(){
+function finishCharacter(){if(deadStop())return;
   const c=C();if(!c.creation)c.creation={};const cr=c.creation;if(cr.finished)return;
   if(missingFields(c).length){toast("Fill in every required field first.");return}
   const ff=gmForce("fate");const f=ff?CREATION.fate.find(x=>x.n===+ff):wpick(CREATION.fate);cr.finished=true;cr.spins=f.n;cr.used={};touch();actLog("finish",{result:`${f.n} spin${f.n===1?"":"s"}`});
   crSpin("Fate Roll",CREATION.fate.map(x=>({label:`${x.n} spin${x.n===1?"":"s"}`,color:FATE_COLORS[x.n-1]})),{label:`${f.n} spin${f.n===1?"":"s"}`,color:FATE_COLORS[f.n-1],big:f.n===7,sub:f.n===1?"Fate isn't on your side. One spin per roll.":f.n>=6?"Fate smiles on you.":"That's how many times you can spin each Creation Roll."});
 }
-function rollCreation(kind){
+function rollCreation(kind){if(deadStop())return;
   const c=C();const cr=c.creation||{};if(!cr.finished){toast("Press Finish first.");return}
   if(spinsLeft(c,kind)<=0){toast("No spins left for this roll.");return}
   if(!cr.used)cr.used={};cr.used[kind]=(cr.used[kind]||0)+1;const left=spinsLeft(c,kind);
@@ -2440,7 +2472,7 @@ function rollCreation(kind){
         if(t){big=true;extra=`<div class="trait-pop pop2"><span class="eyebrow" style="color:var(--accent)">+ CE Trait</span><b>${esc(t.label)}</b><p>${esc(t.desc)}</p></div>`}}}
     touch();actLog("spin",{kind:kind==="output"?"CE Output":"CE Reserve",result:e.label+(kind==="output"&&cr.trait?` + trait ${cr.trait}`:""),n:cr.used[kind],of:crTotal(c,kind)});crSpin(kind==="output"?"CE Output":"CE Reserve",CREATION.energy.filter(x=>!x.secret),{label:e.label,color:e.color,big,sub:e.secret?"A hidden result. Almost nobody rolls this.":""},extra+`<p class="spin-note">${esc(note)}</p>`)}
 }
-$("#creation").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=C();const cr=c.creation||{};
+$("#creation").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(deadStop())return;const c=C();const cr=c.creation||{};
   if(b.dataset.croll){crArm=null;rollCreation(b.dataset.croll);return}
   if(b.hasAttribute("data-traitdel")){if(!cr.trait)return;if(crArm!=="traitdel"){crArm="traitdel";renderCreation();setTimeout(()=>{if(crArm==="traitdel"){crArm=null;renderCreation()}},3500);return}
     crArm=null;const old=crFind(CREATION.traits,cr.trait);cr.trait=null;cr.traitRemoved=true;if(cr.perkPrev&&"trait" in cr.perkPrev)cr.perkPrev.trait=null;
@@ -2458,7 +2490,7 @@ $("#creation").addEventListener("click",e=>{const b=e.target.closest("button");i
 function usePirate(vid){const c=C();c.inventory=c.inventory.filter(x=>x.id!==vid);lsSet(PIRATE_PENDING_KEY,"1");touch();renderLoot();pirateChoose()} // old saves only
 function pirateChoose(){
   if(!lsGet(PIRATE_PENDING_KEY))return;
-  const chars=Object.values(state.characters||{}).filter(c=>!c.example&&(c.creation||{}).finished);
+  const chars=Object.values(state.characters||{}).filter(c=>!c.example&&!isDead(c)&&(c.creation||{}).finished);
   if(!chars.length){openDlg(`<h3>Your Pirate Token is waiting</h3><p class="dhelp">You don't have a finished character yet. Make one and press <b>Finish</b>. The next time you open the app, it will ask which character gets the <b>+${PIRATE_SPINS} spins</b>.</p><div class="drow" style="margin-top:12px"><button class="btn primary" data-close>OK</button></div>`);return}
   openDlg(`<h3>Who gets the Pirate Token?</h3><p class="dhelp">Pick one character. They get <b>+${PIRATE_SPINS} spins</b> on Grade Potential, CE Output and CE Reserve. The token is used up right away, and you can only ever win it once.</p>
     <div class="pirate-list">${chars.map(c=>`<button type="button" class="pirate-pick" data-pk="${esc(c.id)}"><b>${esc(DISPLAY_NAME(c))}</b><small>${esc(GRADES[c.grade]||"")} · spins left now: ${["potential","output","reserve"].map(k=>spinsLeft(c,k)).join(" / ")}</small></button>`).join("")}</div>
@@ -2496,14 +2528,14 @@ function pirateWin(test){if(!test)lsSet(PIRATE_WON_KEY,String(Date.now()));lsSet
 const HEIRLOOM_ID="simple-domain-heirloom",HEIRLOOM_NEED=3;
 const heirloomsOf=c=>(c.inventory||[]).filter(v=>v.item===HEIRLOOM_ID);
 let heirArm=null;
-function combineHeirlooms(btn){
+function combineHeirlooms(btn){if(deadStop())return;
   const c=C();if(c.unrestrictedSD){toast("You already have an Unrestricted Simple Domain.");return}
   const hs=heirloomsOf(c);if(hs.length<HEIRLOOM_NEED){toast(`You need ${HEIRLOOM_NEED} Simple Domain Heirlooms. You have ${hs.length}.`);return}
   if(heirArm!==c.id){heirArm=c.id;btn.textContent=`Tap again to use ${HEIRLOOM_NEED} heirlooms`;setTimeout(()=>{if(heirArm===c.id){heirArm=null;if(btn.isConnected)renderLoot()}},3000);return}
   heirArm=null;const used=new Set(hs.slice(0,HEIRLOOM_NEED).map(v=>v.id));c.inventory=c.inventory.filter(v=>!used.has(v.id));c.unrestrictedSD=true;
   touch();actLog("unrestrictedSD",{});renderAll();
   openDlg(`<div class="reveal" style="--rc:var(--r-4)"><span class="eyebrow">${HEIRLOOM_NEED} heirlooms combined</span><div class="rbig pop">Unrestricted Simple Domain</div><p>Your Simple Domain is no longer fixed in place. In RP, it moves with you.</p></div><div class="drow" style="justify-content:center;margin-top:10px"><button class="btn primary" data-close>Nice</button></div>`)}
-function useRespin(vid){
+function useRespin(vid){if(deadStop())return;
   const c=C();const v=c.inventory.find(x=>x.id===vid);if(!v)return;const it=ITEMS[v.item];const rs=respinOf(it);if(!rs)return;
   const cr=c.creation||{};if(!cr.finished){toast("Finish your character first. Then you can use this on a Creation Roll.");return}
   openDlg(`<h3>${esc(it.n)}</h3><p class="dhelp">Pick the Creation Roll that gets <b>${rs.n} extra spin${rs.n===1?"":"s"}</b>${rs.noLow?`, guaranteed to never land on the lowest result`:""}. The item is used up. If you already confirmed that roll, it opens again.</p>
@@ -2549,6 +2581,8 @@ const ACT_TEXT={
   swapIn:e=>`received ${e.item} from ${e.from} (swap code)`,
   swapBad:e=>`tried to redeem an EDITED swap code`,
   gmCode:e=>`redeemed GM code ${e.id} (${e.mood||"update"}): ${e.summary}${e.reason?` · reason: ${e.reason}`:""}`,
+  died:e=>`💀 marked ${e.name||"this character"} as DEAD${e.by==="gm"?" (by the GM)":""}${e.reason?` · ${e.reason}`:""}`,
+  revived:e=>`revived ${e.name||"this character"}${e.by==="gm"?" (by the GM)":""}`,
   gmBad:e=>`⚠ tried to redeem an EDITED GM code (${e.id||"?"}, made for ${e.for||"?"})`,
   basket:e=>`Basket (${e.kind}): ${e.result}`,
   respin:e=>`used ${e.item} → +${e.n} spin${e.n===1?"":"s"} on ${e.kind}${e.noLow?" (no Low)":""}`,
@@ -2586,6 +2620,7 @@ function gmcUsed(){try{const a=JSON.parse(localStorage.getItem(LSG)||"[]");retur
 const stepWord=(v,label)=>v==="up"?`${label} up one step`:v==="down"?`${label} down one step`:"";
 /* human-readable list of what a code does (before it's applied) */
 function gmcLines(ch){const L=[];if(!ch)return L;
+  if(ch.status==="dead")L.push(["neg","💀 Marked as dead"]);if(ch.status==="alive")L.push(["pos","✨ Revived"]);
   if(ch.grade!=null&&ch.grade!=="")L.push(["",`Grade set to ${GRADES[+ch.grade]}`]);
   [["pot","Grade Potential",potKeyLabel],["out","CE Output",energyLabel],["res","CE Reserve",energyLabel]].forEach(([k,n,lab])=>{const v=ch[k];if(!v)return;L.push([v==="down"?"neg":v==="up"?"pos":"",v==="up"||v==="down"?stepWord(v,n):`${n} set to ${lab(v)}`])});
   if(+ch.yen)L.push([ch.yen<0?"neg":"pos",`${ch.yen>0?"+":"−"}${fmtYen(Math.abs(ch.yen))}`]);
@@ -2596,6 +2631,8 @@ function gmcLines(ch){const L=[];if(!ch)return L;
   return L}
 /* apply to a character; returns what actually changed */
 function gmcApply(c,d){const ch=d.ch||{},out=[];if(!c.creation)c.creation={};const cr=c.creation;
+  if(ch.status==="dead"){if(isDead(c))out.push(["","Already dead"]);else{setDead(c,true,"gm",d.reason);actLog("died",{by:"gm",reason:d.reason||""});out.push(["neg","💀 Marked as dead. Everything is locked."])}}
+  if(ch.status==="alive"){if(!isDead(c))out.push(["","Wasn't dead, nothing to revive"]);else{setDead(c,false);actLog("revived",{by:"gm"});out.push(["pos","✨ Revived. Everything is unlocked again."])}}
   if(ch.grade!=null&&ch.grade!==""){const from=GRADES[c.grade];c.grade=Math.max(0,Math.min(GRADES.length-1,+ch.grade));out.push(["",`Grade: ${from} → ${GRADES[c.grade]}`])}
   if(ch.pot){const cur=potKey(cr);let i=POT_ORDER.indexOf(cur);let nk=ch.pot;if(ch.pot==="up")nk=POT_ORDER[Math.min(POT_ORDER.length-1,i<0?0:i+1)];else if(ch.pot==="down")nk=i<0?"":POT_ORDER[Math.max(0,i-1)];
     if(nk&&nk!==cur){crApply(c,"potential",nk.startsWith("sg:")?{potential:"sg",sgTier:nk.slice(3)}:{potential:nk,sgTier:null});out.push([POT_ORDER.indexOf(nk)<i?"neg":"pos",`Grade Potential: ${potKeyLabel(cur)} → ${potKeyLabel(nk)}`])}else out.push(["",`Grade Potential stays ${potKeyLabel(cur)}`])}
@@ -2804,7 +2841,7 @@ function zonSwapsHTML(){
 function zonOrdersHTML(){
   const c=C();const o=[...(c.orders||[])].reverse();
   return zonShell("zon-orders",o.length?o.map(x=>`<div class="zon-line"><span><b>${esc((ITEMS[x.item]||{}).n||"Item")}</b><small>${esc(new Date(x.at).toLocaleDateString())} · Delivered</small></span><span class="zon-price sm">${fmtYen(x.price)}</span></div>`).join(""):`<div class="zon-empty"><b>No orders yet.</b><span>Your purchases show up here.</span></div>`)}
-function zonBuy(lid){
+function zonBuy(lid){if(deadStop())return;
   const c=C();const x=allShop().find(s=>s.id===lid);if(!x||!shopLive(x)){toast("That listing is gone.");zonArm=null;renderPhone();return}
   const it=ITEMS[x.item];if(leftFor(c,x)<=0){toast("You already bought all you can of this.");return}
   if(yenBal(c)<+x.price){toast("Not enough Yen.");return}
@@ -2813,7 +2850,7 @@ function zonBuy(lid){
   c.inventory.push({id:uid(),item:x.item,date:today(),foundAt:Date.now(),source:"Jujuzon"});
   touch();actLog("buy",{item:it.n,price:fmtYen(+x.price),left:fmtYen(yenBal(c))});renderLoot();renderPhone();toast(`${it.n} delivered to your inventory.`)}
 function swapSign(body){return actHash(SWAP_SALT+body)}
-function zonSend(){
+function zonSend(){if(deadStop())return;
   const c=C();const vid=$("#zSendItem").value;const to=($("#zSendTo").value||"").trim().toUpperCase();
   const v=(c.inventory||[]).find(x=>x.id===vid);if(!v){toast("Pick an item to send.");return}
   if(!/^SJH-[A-Z0-9]{5}$/.test(to)){toast("Enter their Sorcerer ID, like SJH-4F7KQ.");return}
@@ -2823,7 +2860,7 @@ function zonSend(){
   const code="JZN-"+b64e(JSON.stringify({body,sig:swapSign(body)}));
   c.inventory=c.inventory.filter(x=>x.id!==vid);(c.swaps=c.swaps||[]).push({dir:"out",item:v.item,who:to,at:Date.now()});
   touch();actLog("swapOut",{item:ITEMS[v.item].n,to});zonDraft={to:"",item:"",code:zonDraft.code,made:code};renderLoot();renderPhone();copyText(code)}
-function zonRedeem(){
+function zonRedeem(){if(deadStop())return;
   const c=C();const raw=($("#zCode").value||"").trim().replace(/^JZN-/,"");if(!raw){toast("Paste a swap code first.");return}
   let o,d;try{o=JSON.parse(b64d(raw));d=JSON.parse(o.body)}catch(e){toast("That isn't a Jujuzon swap code.");return}
   if(swapSign(o.body)!==o.sig||!ITEMS[d.item]){toast("This code was changed after it was made. It won't work.");actLog("swapBad",{note:"edited swap code"});return}
@@ -3101,6 +3138,7 @@ if(GM_TOOLS){
       <section><h4>Creation rolls</h4><div class="gm-row"><select id="gm-pot">${opt([["","Potential: not rolled"],...CREATION.potential.filter(p=>p.id!=="sg").map(p=>[p.id,p.label]),...CREATION.sgTiers.map(t=>["sg:"+t.id,"Special Grade · "+t.label])])}</select><select id="gm-out">${opt([["","Output: not rolled"],...CREATION.energy.map(e=>[e.id,"Output: "+e.label])])}</select><select id="gm-res">${opt([["","Reserve: not rolled"],...CREATION.energy.map(e=>[e.id,"Reserve: "+e.label])])}</select><select id="gm-trait">${opt([["u","Trait: not rolled"],["none","Trait: none"],...CREATION.traits.map(t=>[t.id,"Trait: "+t.label])])}</select><button class="btn sm" id="gm-setcr">Set</button></div><div class="gm-row"><select id="gm-spins">${opt([1,2,3,4,5,6,7].map(n=>[n,`Fate Roll: ${n} spin${n===1?"":"s"}`]))}</select><button class="btn sm" id="gm-setspins">Finish with these spins (all spins unused)</button><button class="btn sm ghost danger" id="gm-clearcr">Reset creation (un-finish)</button></div></section>
       <section><h4>Character</h4><div class="gm-row"><select id="gm-grade">${opt(GRADES.map((g,i)=>[i,g]))}</select><button class="btn sm" id="gm-setgrade">Set grade</button></div>
         <div class="gm-row"><select id="gm-roll2">${opt([["","No special roll"],...SPECIAL_ROLLS.map(r=>[r.id,r.name])])}</select><button class="btn sm" id="gm-setroll">Set special roll</button></div>
+        <div class="gm-row"><button class="btn sm ${isDead(C())?"primary":"danger"}" id="gm-dead">${isDead(C())?"✨ Revive":"💀 Mark as dead"}</button><span class="count" style="font-size:.8rem;color:var(--muted)">${isDead(C())?"Dead since "+new Date(C().dead.at).toLocaleDateString():"Alive"}</span></div>
         <div class="gm-row"><input type="number" id="gm-fingers" min="0" max="20" step="1" style="width:90px"><button class="btn sm" id="gm-setfingers">Set fingers eaten (Vessel)</button></div></section>
     </div>
     <div class="drow" style="margin-top:14px"><button class="btn" data-close>Close</button></div>`);
@@ -3131,7 +3169,7 @@ if(GM_TOOLS){
     $("#gm-pireal").onclick=()=>{$("#dlg").close();pirateWin(true)};
     $("#gm-pireset").onclick=()=>{[PIRATE_KEY,PIRATE_WON_KEY,PIRATE_PENDING_KEY].forEach(k=>lsSet(k,null));toast("Reset. Reload the page to see the fake token.")};
     $("#gm-prreset").onclick=()=>{try{localStorage.removeItem(PRANK_KEY)}catch(e){}prSt();toast("Troll reset. The next loot roll gets it.")};
-    $("#gmc-cur").onclick=()=>{const c0=C();gmcBuilder({char:c0.id,name:DISPLAY_NAME(c0),device:"this device",known:{grade:GRADES[c0.grade],pot:potLabel(c0)||"not rolled",out:energyLabel((c0.creation||{}).output),res:energyLabel((c0.creation||{}).reserve),yen:fmtYen(yenBal(c0)),pts:String(balance(c0))}})};
+    $("#gmc-cur").onclick=()=>{const c0=C();gmcBuilder({char:c0.id,name:DISPLAY_NAME(c0),device:"this device",known:{status:isDead(c0)?"💀 Dead":"Alive",grade:GRADES[c0.grade],pot:potLabel(c0)||"not rolled",out:energyLabel((c0.creation||{}).output),res:energyLabel((c0.creation||{}).reserve),yen:fmtYen(yenBal(c0)),pts:String(balance(c0))}})};
     $("#gmc-hist").onclick=gmcHistory;
     $("#gm-actgo").onclick=()=>{const v=$("#gm-act").value;if(!v.trim()){toast("Paste an activity code first.");return}showActivity(v)};
     $("#gm-grade").value=c.grade;$("#gm-roll2").value=c.specialRoll||"";
@@ -3149,6 +3187,7 @@ if(GM_TOOLS){
     $("#gm-setlv").onclick=()=>{const pid=$("#gm-prof").value,lv=+$("#gm-lv").value;setLevel(pid,lv);done(`${PROF_BY_ID[pid].name}: ${profLabel(profLevel(C(),pid),pid)}`)};
     $("#gm-maxall").onclick=()=>{PROFS.forEach(p=>setLevel(p.id,maxLv(p.id)));done("All proficiencies maxed")};
     $("#gm-resetall").onclick=()=>{C().profLog=[];done("All proficiency reset (points spent on it are back)")};
+    $("#gm-dead").onclick=()=>{const c0=C();if(isDead(c0)){setDead(c0,false);actLog("revived",{by:"gm"});done(`✨ ${DISPLAY_NAME(c0)} is alive again`)}else{setDead(c0,true,"gm","");actLog("died",{by:"gm"});done(`💀 ${DISPLAY_NAME(c0)} is now dead`)}$("#dlg").close()};
     $("#gm-setgrade").onclick=()=>{C().grade=+$("#gm-grade").value;done(`Grade set to ${GRADES[C().grade]}`)};
     $("#gm-setroll").onclick=()=>{const c0=C(),old=c0.specialRoll||"";c0.specialRoll=$("#gm-roll2").value;applyRollPerks(c0,old,c0.specialRoll);done(C().specialRoll?`Special roll: ${SPECIAL_ROLLS.find(r=>r.id===C().specialRoll).name}`:"Special roll removed")};
   }
@@ -3159,7 +3198,7 @@ if(GM_TOOLS){
     try{outer=JSON.parse(b64d(code));data=JSON.parse(outer.body);ok=actHash(ACT_SALT+outer.body)===outer.sig}catch(e){return null}
     const log=data.log||[];const flags=[];const chars={};
     log.forEach(e=>{if(e.char){chars[e.char]=chars[e.char]||{id:e.char,name:e.name,created:null,deleted:false,finish:0,spins:0,loot:0,known:{}};const ch=chars[e.char];ch.name=e.name||ch.name;
-      const K={"Grade Potential":"pot","CE Output":"out","CE Reserve":"res"};if((e.type==="confirm"||e.type==="spin"||e.type==="basket")&&K[e.kind])ch.known[K[e.kind]]=String(e.result||"").replace(/ \+ trait .*/,"")+(e.type==="confirm"?"":" (not confirmed)");if(e.type==="grade")ch.known.grade=e.to;
+      const K={"Grade Potential":"pot","CE Output":"out","CE Reserve":"res"};if((e.type==="confirm"||e.type==="spin"||e.type==="basket")&&K[e.kind])ch.known[K[e.kind]]=String(e.result||"").replace(/ \+ trait .*/,"")+(e.type==="confirm"?"":" (not confirmed)");if(e.type==="grade")ch.known.grade=e.to;if(e.type==="died")ch.known.status="💀 Dead";if(e.type==="revived")ch.known.status="Alive";
       if(e.type==="created")ch.created=e.t;if(e.type==="deleted")ch.deleted=true;if(e.type==="finish")ch.finish++;if(e.type==="spin")ch.spins++;if(e.type==="loot")ch.loot++}});
     const list=Object.values(chars);
     const delAfterSpin=log.filter(e=>e.type==="deleted"&&/spins/.test(e.snap||""));
@@ -3190,16 +3229,17 @@ if(GM_TOOLS){
 
   /* ---- GM: reward / penalty codes ---- */
   function gmcBuilder(t){
-    const g={mood:"reward",reason:"",ch:{grade:"",pot:"",out:"",res:"",yen:0,pts:0,spins:{potential:0,output:0,reserve:0},give:[],take:[]}};
+    const g={mood:"reward",reason:"",ch:{status:"",grade:"",pot:"",out:"",res:"",yen:0,pts:0,spins:{potential:0,output:0,reserve:0},give:[],take:[]}};
     const k=t.known||{};
     const stepOpts=(sets)=>opt([["","No change"],["up","▲ One step up"],["down","▼ One step down"],...sets]);
     const potSets=POT_ORDER.map(x=>[x,"Set to "+potKeyLabel(x)]),enSets=ENERGY_ORDER.map(x=>[x,"Set to "+energyLabel(x)]);
-    const known=[["Grade",k.grade],["Potential",k.pot],["Output",k.out],["Reserve",k.res],["Yen",k.yen],["Points",k.pts]].filter(x=>x[1]);
+    const known=[["Status",k.status],["Grade",k.grade],["Potential",k.pot],["Output",k.out],["Reserve",k.res],["Yen",k.yen],["Points",k.pts]].filter(x=>x[1]);
     openDlg(`<h3>GM code · ${esc(t.name)}</h3><p class="dhelp" style="margin-top:0">${esc(t.device)}${known.length?"":" · nothing known yet from the log"}</p>
       ${known.length?`<div class="gmc-known">${known.map(([a,b])=>`<span><small>${esc(a)}</small>${esc(b)}</span>`).join("")}</div><p class="dhelp" style="margin:4px 0 0;font-size:.78rem">Last known from their log. Steps up and down use whatever they have when they redeem.</p>`:""}
       <div class="gmc-moods" role="radiogroup">${Object.entries(GMC_MOODS).map(([id,m])=>`<button type="button" class="gmc-mood ${id===g.mood?"on":""}" data-mood="${id}" style="--mc:var(${m.col})">${m.ic} ${esc(m.t.replace("GM ","").replace(/^./,x=>x.toUpperCase()))}</button>`).join("")}</div>
       <div class="field"><label for="gc-reason">Reason (the player sees this)</label><input id="gc-reason" maxlength="160" placeholder="Won the Kyoto exchange event / broke the rules in RP"></div>
       <div class="gmc-form">
+        <div class="field full"><label for="gc-status">Alive or dead</label><select id="gc-status">${opt([["","No change"],["dead","💀 Mark as dead (locks everything)"],["alive","✨ Revive (unlocks everything)"]])}</select></div>
         <div class="field"><label for="gc-grade">Grade</label><select id="gc-grade">${opt([["","No change"],...GRADES.map((x,i)=>[String(i),"Set to "+x])])}</select></div>
         <div class="field"><label for="gc-pot">Grade Potential</label><select id="gc-pot">${stepOpts(potSets)}</select></div>
         <div class="field"><label for="gc-out">CE Output</label><select id="gc-out">${stepOpts(enSets)}</select></div>
@@ -3214,7 +3254,7 @@ if(GM_TOOLS){
     const prev=()=>{const L=gmcLines(g.ch);const m=GMC_MOODS[g.mood];$("#gc-prev").style.setProperty("--mc",`var(${m.col})`);
       $("#gc-prev").innerHTML=`<span class="eyebrow" style="color:var(--mc)">${m.ic} ${esc(m.t)} · preview</span>${L.length?`<ul class="gmc-list">${L.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join("")}</ul>`:`<p class="dhelp" style="margin:4px 0 0">Nothing picked yet.</p>`}`;
       $("#gc-items").innerHTML=[...g.ch.give.map((id,i)=>`<span class="gmc-chip pos">+ ${esc(ITEMS[id].n)}<button type="button" data-rm="give:${i}" aria-label="Remove">✕</button></span>`),...g.ch.take.map((id,i)=>`<span class="gmc-chip neg">− ${esc(ITEMS[id].n)}<button type="button" data-rm="take:${i}" aria-label="Remove">✕</button></span>`)].join("")};
-    const read=()=>{g.reason=$("#gc-reason").value.trim();g.ch.grade=$("#gc-grade").value;g.ch.pot=$("#gc-pot").value;g.ch.out=$("#gc-out").value;g.ch.res=$("#gc-res").value;g.ch.yen=Math.round(+$("#gc-yen").value||0);g.ch.pts=Math.round(+$("#gc-pts").value||0);$$("[data-spin]").forEach(i=>g.ch.spins[i.dataset.spin]=Math.round(+i.value||0));prev()};
+    const read=()=>{g.reason=$("#gc-reason").value.trim();g.ch.status=$("#gc-status").value;g.ch.grade=$("#gc-grade").value;g.ch.pot=$("#gc-pot").value;g.ch.out=$("#gc-out").value;g.ch.res=$("#gc-res").value;g.ch.yen=Math.round(+$("#gc-yen").value||0);g.ch.pts=Math.round(+$("#gc-pts").value||0);$$("[data-spin]").forEach(i=>g.ch.spins[i.dataset.spin]=Math.round(+i.value||0));prev()};
     $("#dlgBody").addEventListener("input",read);$("#dlgBody").addEventListener("change",read);
     $$(".gmc-mood").forEach(b=>b.onclick=()=>{g.mood=b.dataset.mood;$$(".gmc-mood").forEach(x=>x.classList.toggle("on",x===b));prev()});
     $$(".gmc-chips button").forEach(b=>b.onclick=()=>{const inp=$("#"+b.closest(".gmc-chips").dataset.for);inp.value=Math.round((+inp.value||0)+(+b.dataset.v));read()});
